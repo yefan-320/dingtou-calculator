@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2f6fed">
+<title>📈 定投复利计算器</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --primary: #2f6fed;
+    --primary-light: #e8efff;
+    --green: #0aa06e;
+    --green-light: #e6f7f0;
+    --orange: #f59e0b;
+    --orange-light: #fef3e2;
+    --text: #1f2937;
+    --text-sub: #6b7280;
+    --border: #e5e7eb;
+    --grid-line: #eef0f4;
+    --tooltip-bg: rgba(17, 24, 39, 0.92);
+    --tooltip-text: #fff;
+    --shadow: 0 2px 12px rgba(31, 41, 55, 0.06);
+    --shadow-hover: 0 6px 24px rgba(31, 41, 55, 0.10);
+    --radius: 14px;
+    --seg-bg: #eef1f6;
+    --input-bg: #fafbfc;
+    --thead-bg: #f8fafc;
+    --row-hover: #f8fafc;
+    --bar: #1f2937;
+  }
+  [data-theme="dark"] {
+    --bg: #0d1526;
+    --card: #16213a;
+    --primary: #6ea8ff;
+    --primary-light: #1d2f52;
+    --green: #34d399;
+    --green-light: #12382c;
+    --orange: #fbbf24;
+    --orange-light: #3b2f10;
+    --text: #e8eef7;
+    --text-sub: #94a3b8;
+    --border: #2a3a5c;
+    --grid-line: #233350;
+    --tooltip-bg: rgba(226, 232, 240, 0.95);
+    --tooltip-text: #0f172a;
+    --shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+    --shadow-hover: 0 8px 28px rgba(0, 0, 0, 0.45);
+    --seg-bg: #0f1a30;
+    --input-bg: #101b30;
+    --thead-bg: #1a2740;
+    --row-hover: #1a2740;
+    --bar: #e8eef7;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+  .container { max-width: 1080px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 28px; position: relative; padding-top: 8px; }
+  header h1 { font-size: 28px; font-weight: 700; letter-spacing: 0.5px; }
+  header h1 span { color: var(--primary); }
+  header p { color: var(--text-sub); margin-top: 6px; font-size: 14px; }
+
+  .theme-toggle {
+    position: absolute;
+    top: 0; right: 0;
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s ease, background 0.3s;
+  }
+  .theme-toggle:hover { transform: scale(1.08); }
+  .theme-toggle:active { transform: scale(0.94); }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 22px;
+    margin-bottom: 20px;
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+  }
+  @media (min-width: 768px) {
+    .card:hover { box-shadow: var(--shadow-hover); }
+  }
+
+  /* ---- 输入区 ---- */
+  .input-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+  }
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-sub);
+    margin-bottom: 8px;
+  }
+  .field label .val { color: var(--primary); font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .field input[type="range"] {
+    width: 100%;
+    accent-color: var(--primary);
+    cursor: pointer;
+    height: 28px;
+  }
+  .field .num-input {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 10px;
+    margin-top: 4px;
+    background: var(--input-bg);
+    transition: border-color 0.2s;
+  }
+  .field .num-input:focus-within { border-color: var(--primary); }
+  .field .num-input input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 8px 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    outline: none;
+    font-variant-numeric: tabular-nums;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  .field .num-input input::-webkit-outer-spin-button,
+  .field .num-input input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .field .num-input .unit { color: var(--text-sub); font-size: 13px; white-space: nowrap; }
+
+  .freq-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px dashed var(--border);
+    flex-wrap: wrap;
+  }
+  .freq-label { font-size: 13px; font-weight: 600; color: var(--text-sub); }
+  .segmented {
+    display: flex;
+    background: var(--seg-bg);
+    border-radius: 13px;
+    padding: 4px;
+    gap: 4px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    padding: 7px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-sub);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.35;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .seg-btn span { font-size: 11px; font-weight: 500; opacity: 0.7; }
+  .seg-btn:hover { color: var(--primary); }
+  .seg-btn.active {
+    background: var(--card);
+    color: var(--primary);
+    box-shadow: 0 2px 10px rgba(31, 41, 55, 0.12);
+    transform: translateY(-1px);
+  }
+  .presets { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .presets span { font-size: 13px; color: var(--text-sub); }
+  .preset-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+  .preset-btn:active { transform: scale(0.95); }
+
+  /* ---- 指标卡片 ---- */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+  }
+  .stat {
+    border-radius: 12px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s ease;
+  }
+  .stat:active { transform: scale(0.98); }
+  .stat .label { font-size: 12px; color: var(--text-sub); margin-bottom: 6px; font-weight: 500; }
+  .stat .value { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; }
+  .stat .sub { font-size: 12px; margin-top: 4px; color: var(--text-sub); }
+  .stat.blue { background: var(--primary-light); }
+  .stat.blue .value { color: var(--primary); }
+  .stat.green { background: var(--green-light); }
+  .stat.green .value { color: var(--green); }
+  .stat.orange { background: var(--orange-light); }
+  .stat.orange .value { color: var(--orange); }
+  .stat.gray { background: var(--seg-bg); }
+  .stat.gray .value { color: var(--text); }
+
+  /* ---- 图表 ---- */
+  .chart-wrap { position: relative; }
+  .chart-wrap canvas { width: 100%; height: 380px; display: block; touch-action: pan-y; }
+  .legend {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--text-sub);
+    flex-wrap: wrap;
+  }
+  .legend .item { display: flex; align-items: center; gap: 6px; }
+  .legend .dot { width: 12px; height: 12px; border-radius: 3px; }
+
+  .tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--tooltip-bg);
+    color: var(--tooltip-text);
+    padding: 9px 13px;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.65;
+    display: none;
+    white-space: nowrap;
+    z-index: 10;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    backdrop-filter: blur(4px);
+  }
+
+  /* ---- 明细表 ---- */
+  .table-wrap {
+    max-height: 320px;
+    overflow: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    -webkit-overflow-scrolling: touch;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 620px; }
+  thead { position: sticky; top: 0; background: var(--thead-bg); z-index: 1; }
+  th, td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--text-sub); font-size: 12px; }
+  tr:hover td { background: var(--row-hover); }
+  .row-total td { font-weight: 700; background: var(--primary-light); }
+
+  .disclaimer {
+    font-size: 12px;
+    color: var(--text-sub);
+    opacity: 0.7;
+    text-align: center;
+    margin-top: 28px;
+    line-height: 1.7;
+  }
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 16px 12px 40px; }
+    header h1 { font-size: 24px; }
+    .card { padding: 16px; }
+    .chart-wrap canvas { height: 320px; }
+    .stat .value { font-size: 19px; }
+    .seg-btn { padding: 6px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <button class="theme-toggle" id="themeBtn" title="切换深色/浅色模式">🌙</button>
+    <h1>📈 定投<span>复利</span>计算器</h1>
+    <p>每月定投 + 复利增长 · 可视化资产变化曲线</p>
+  </header>
+
+  <!-- 输入区 -->
+  <div class="card">
+    <div class="section-title">⚙️ 投资参数</div>
+    <div class="input-grid">
+      <div class="field">
+        <label>初始本金 <span class="val" id="v-p0">¥100,000</span></label>
+        <input type="range" id="p0" min="0" max="10000000" step="10000" value="100000">
+        <div class="num-input"><input type="number" id="p0n" min="0" max="10000000" step="10000" value="100000"><span class="unit">元</span></div>
+      </div>
+      <div class="field">
+        <label>每月定投 <span class="val" id="v-monthly">¥10,000</span></label>
+        <input type="range" id="monthly" min="100" max="1000000" step="1000" value="10000">
+        <div class="num-input"><input type="number" id="monthlyn" min="0" max="1000000" step="1000" value="10000"><span class="unit">元/月</span></div>
+      </div>
+      <div class="field">
+        <label>年化收益率 <span class="val" id="v-rate">8%</span></label>
+        <input type="range" id="rate" min="0" max="30" step="0.5" value="8">
+        <div class="num-input"><input type="number" id="raten" min="0" max="100" step="0.5" value="8"><span class="unit">%/年</span></div>
+      </div>
+      <div class="field">
+        <label>投资年限 <span class="val" id="v-years">20 年</span></label>
+        <input type="range" id="years" min="1" max="50" step="1" value="20">
+        <div class="num-input"><input type="number" id="yearsn" min="1" max="60" step="1" value="20"><span class="unit">年</span></div>
+      </div>
+    </div>
+    <div class="freq-row">
+      <span class="freq-label">🔁 复利频率</span>
+      <div class="segmented" id="freq-seg">
+        <button class="seg-btn active" data-freq="1">每年 1 次<span>年复利</span></button>
+        <button class="seg-btn" data-freq="2">每年 2 次<span>半年复利</span></button>
+        <button class="seg-btn" data-freq="3">每年 3 次<span>每 4 个月</span></button>
+        <button class="seg-btn" data-freq="4">每年 4 次<span>季度复利</span></button>
+      </div>
+    </div>
+    <div class="presets">
+      <span>快捷方案：</span>
+      <button class="preset-btn" data-preset="稳健">🚀 稳健定投</button>
+      <button class="preset-btn" data-preset="积极">💪 积极定投</button>
+      <button class="preset-btn" data-preset="长期">🌟 长期复利</button>
+      <button class="preset-btn" data-preset="单笔">💰 单笔投资</button>
+    </div>
+  </div>
+
+  <!-- 指标卡片 -->
+  <div class="card">
+    <div class="section-title">🎯 投资结果</div>
+    <div class="stats-grid">
+      <div class="stat blue">
+        <div class="label">期末总资产</div>
+        <div class="value" id="s-total">--</div>
+        <div class="sub" id="s-total-sub">--</div>
+      </div>
+      <div class="stat gray">
+        <div class="label">累计投入本金</div>
+        <div class="value" id="s-principal">--</div>
+        <div class="sub">初始本金 + 定投累计</div>
+      </div>
+      <div class="stat green">
+        <div class="label">复利收益</div>
+        <div class="value" id="s-profit">--</div>
+        <div class="sub" id="s-profit-sub">--</div>
+      </div>
+      <div class="stat orange">
+        <div class="label">总收益率</div>
+        <div class="value" id="s-return">--</div>
+        <div class="sub" id="s-return-sub">--</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 图表 -->
+  <div class="card">
+    <div class="section-title">📊 资产增长曲线</div>
+    <div class="chart-wrap">
+      <canvas id="chart"></canvas>
+      <div class="tooltip" id="tooltip"></div>
+    </div>
+    <div class="legend">
+      <div class="item"><span class="dot" style="background:var(--primary)"></span>期末总资产</div>
+      <div class="item"><span class="dot" style="background:var(--text-sub)"></span>累计投入本金</div>
+      <div class="item"><span class="dot" style="background:var(--green)"></span>复利收益</div>
+      <div class="item"><span class="dot" style="background:var(--orange)"></span>单利对比</div>
+    </div>
+  </div>
+
+  <!-- 明细表 -->
+  <div class="card">
+    <div class="section-title">📋 逐年明细</div>
+    <div class="table-wrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th>年份</th><th>年末总资产</th><th>累计投入</th><th>复利收益</th><th>当年收益</th><th>收益率</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    ⚠️ 本工具仅供学习与测算参考，不构成投资建议。<br>
+    计算基于固定年化收益率的简化模型，实际市场存在波动，过往收益不代表未来表现。投资有风险，入市需谨慎。
+  </div>
+</div>
+
+<script>
+"use strict";
+const fmt = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0 });
+const fmt2 = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
+const isDark = () => document.documentElement.dataset.theme === "dark";
+
+// ---------- 主题切换 ----------
+const themeBtn = document.getElementById("themeBtn");
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  themeBtn.textContent = t === "dark" ? "☀️" : "🌙";
+  try { localStorage.setItem("calc-theme", t); } catch (e) {}
+  update();
+}
+themeBtn.addEventListener("click", () => {
+  applyTheme(isDark() ? "light" : "dark");
+});
+try {
+  if (localStorage.getItem("calc-theme") === "dark") applyTheme("dark");
+  else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) applyTheme("dark");
+} catch (e) {}
+
+// ---------- 参数同步 ----------
+const params = [
+  ["p0", "v-p0", (v) => "¥" + fmt.format(v)],
+  ["monthly", "v-monthly", (v) => "¥" + fmt.format(v)],
+  ["rate", "v-rate", (v) => v + "%"],
+  ["years", "v-years", (v) => v + " 年"],
+];
+function getVal() {
+  return {
+    p0: +document.getElementById("p0").value,
+    monthly: +document.getElementById("monthly").value,
+    rate: +document.getElementById("rate").value,
+    years: +document.getElementById("years").value,
+    freq: +document.querySelector("#freq-seg .seg-btn.active").dataset.freq || 1,
+  };
+}
+function syncFromSlider(id, numId) {
+  document.getElementById(numId).value = document.getElementById(id).value;
+}
+function syncFromNum(id, numId) {
+  let v = parseFloat(document.getElementById(numId).value);
+  const el = document.getElementById(id);
+  if (isNaN(v)) v = el.value;
+  v = Math.min(Math.max(v, +el.min), +el.max);
+  el.value = v;
+  document.getElementById(numId).value = v;
+  refreshLabels();
+  update();
+}
+function refreshLabels() {
+  params.forEach(([id, vid, fmtFn]) => {
+    document.getElementById(vid).textContent = fmtFn(+document.getElementById(id).value);
+  });
+}
+params.forEach(([id, vid, fmtFn]) => {
+  document.getElementById(id).addEventListener("input", () => {
+    syncFromSlider(id, id + "n");
+    document.getElementById(vid).textContent = fmtFn(+document.getElementById(id).value);
+    update();
+  });
+  document.getElementById(id + "n").addEventListener("input", () => syncFromNum(id, id + "n"));
+});
+
+// 复利频率切换
+const freqBtns = document.querySelectorAll("#freq-seg .seg-btn");
+freqBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    freqBtns.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    update();
+  });
+});
+
+// 快捷方案（修复：同步刷新所有标签）
+const PRESETS = {
+  "稳健": [100000, 10000, 8, 20],
+  "积极": [500000, 50000, 10, 15],
+  "长期": [0, 5000, 12, 30],
+  "单笔": [1000000, 0, 6, 10],
+};
+document.querySelectorAll(".preset-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const [p0, monthly, rate, years] = PRESETS[btn.dataset.preset];
+    document.getElementById("p0").value = p0; document.getElementById("p0n").value = p0;
+    document.getElementById("monthly").value = monthly; document.getElementById("monthlyn").value = monthly;
+    document.getElementById("rate").value = rate; document.getElementById("raten").value = rate;
+    document.getElementById("years").value = years; document.getElementById("yearsn").value = years;
+    refreshLabels();
+    update();
+  });
+});
+
+// ---------- 计算模型 ----------
+// 每月末定投投入；复利频率可选每年 1~4 次（年/半年/每4个月/季度）
+// 每期收益率 rp = (1+年化)^(1/频率) - 1，仅在复利节点计息。
+function simulate(p0, monthly, rate, years, freq) {
+  const months = Math.max(1, Math.round(years * 12));
+  const periodMonths = 12 / freq;
+  const rp = Math.pow(1 + rate / 100, 1 / freq) - 1;
+  let asset = p0, invested = p0;
+  const data = [];
+  for (let m = 1; m <= months; m++) {
+    asset += monthly;
+    invested += monthly;
+    if (m % periodMonths === 0) asset *= (1 + rp);
+    if (m % 12 === 0 || m === months) {
+      const yr = m / 12;
+      const profit = asset - invested;
+      const prev = data.length ? data[data.length - 1] : null;
+      const yearProfit = prev ? profit - prev.profit : profit;
+      let s = p0 * (1 + rate / 100 * yr);
+      for (let k = 1; k <= m; k++) s += monthly * (1 + rate / 100 * (m - k) / 12);
+      data.push({ year: yr, asset, invested, profit, yearProfit, simple: s });
+    }
+  }
+  return { data, rp };
+}
+
+// ---------- 渲染 ----------
+const canvas = document.getElementById("chart");
+const ctx = canvas.getContext("2d");
+const tooltip = document.getElementById("tooltip");
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+let state = null;         // 缓存计算结果
+let hoverIdx = -1;
+
+function fmtMoney(v) { return "¥" + fmt.format(Math.round(v)); }
+function fmtPct(v) { return (v >= 0 ? "+" : "") + fmt2.format(v) + "%"; }
+function smartMoney(v) {
+  if (v >= 1e8) return "¥" + (v / 1e8).toFixed(2) + "亿";
+  if (v >= 1e4) return "¥" + (v / 1e4).toFixed(1) + "万";
+  return "¥" + fmt.format(Math.round(v));
+}
+function shortNum(v) {
+  if (v >= 1e8) return (v / 1e8).toFixed(1) + "亿";
+  if (v >= 1e4) return (v / 1e4).toFixed(0) + "万";
+  return fmt.format(Math.round(v));
+}
+
+// 数字滚动动画
+function animateValue(el, target, formatter, duration) {
+  duration = duration || 350;
+  const start = (el._cur !== undefined) ? el._cur : target;
+  if (Math.abs(target - start) < 1e-9) { el.textContent = formatter(target); el._cur = target; return; }
+  const t0 = performance.now();
+  cancelAnimationFrame(el._raf);
+  function tick(now) {
+    const p = Math.min(1, (now - t0) / duration);
+    const ease = 1 - Math.pow(1 - p, 3);
+    const v = start + (target - start) * ease;
+    el.textContent = formatter(v);
+    if (p < 1) el._raf = requestAnimationFrame(tick);
+    else { el._cur = target; el.textContent = formatter(target); }
+  }
+  el._raf = requestAnimationFrame(tick);
+}
+
+function update() {
+  const { p0, monthly, rate, years, freq } = getVal();
+  state = simulate(p0, monthly, rate, years, freq);
+  const { data, rp } = state;
+  const last = data[data.length - 1];
+
+  animateValue(document.getElementById("s-total"), last.asset, smartMoney);
+  document.getElementById("s-total-sub").textContent = "每期收益 " + fmt2.format(rp * 100) + "% · 每年 " + freq + " 次";
+  animateValue(document.getElementById("s-principal"), last.invested, smartMoney);
+  animateValue(document.getElementById("s-profit"), last.profit, smartMoney);
+  document.getElementById("s-profit-sub").textContent = "收益占比 " + fmt2.format(last.profit / last.asset * 100) + "%";
+  animateValue(document.getElementById("s-return"), last.profit / last.invested * 100, (v) => fmtPct(v));
+  document.getElementById("s-return-sub").textContent = "复利使本金翻了 " + fmt2.format(last.asset / last.invested) + " 倍";
+
+  renderChart();
+  renderTable(data);
+}
+
+function renderChart() {
+  const data = state.data;
+  const last = data[data.length - 1];
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (w === 0 || h === 0) return;
+  canvas.width = w * DPR; canvas.height = h * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const dark = isDark();
+  const C = {
+    primary: dark ? "#6ea8ff" : "#2f6fed",
+    gray: dark ? "#64748b" : "#9ca3af",
+    green: dark ? "#34d399" : "#0aa06e",
+    orange: dark ? "#fbbf24" : "#f59e0b",
+    grid: dark ? "#1e2c4a" : "#eef0f4",
+    textSub: dark ? "#94a3b8" : "#9ca3af",
+    tooltipText: dark ? "#0f172a" : "#fff",
+  };
+
+  const pad = { l: 64, r: 16, t: 20, b: 36 };
+  const cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
+  const maxV = Math.max(last.asset, last.simple) * 1.06;
+
+  ctx.font = "11px sans-serif";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  const gridN = 5;
+  for (let i = 0; i <= gridN; i++) {
+    const v = maxV * i / gridN;
+    const y = pad.t + ch - ch * i / gridN;
+    ctx.strokeStyle = C.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillStyle = C.textSub;
+    ctx.fillText(shortNum(v), pad.l - 8, y);
+  }
+  const years = getVal().years;
+  const xTickN = Math.min(10, Math.max(2, Math.ceil(years / 2) * 2));
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  for (let i = 0; i <= xTickN; i++) {
+    const x = pad.l + cw * i / xTickN;
+    const yr = years * i / xTickN;
+    ctx.fillStyle = C.textSub;
+    ctx.fillText(yr.toFixed(yr % 1 === 0 ? 0 : 1) + "年", x, h - pad.b + 10);
+  }
+  ctx.fillStyle = C.textSub; ctx.textAlign = "left";
+  ctx.fillText("年份", pad.l, h - pad.b + 24);
+
+  const X = (i) => pad.l + cw * i / (data.length - 1);
+  const Y = (v) => pad.t + ch - ch * v / maxV;
+
+  // 面积填充（总资产）
+  ctx.beginPath();
+  data.forEach((d, i) => { const x = X(i), y = Y(d.asset); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+  ctx.lineTo(X(data.length - 1), pad.t + ch); ctx.lineTo(X(0), pad.t + ch); ctx.closePath();
+  const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ch);
+  const c1 = dark ? "rgba(110,168,255,0.30)" : "rgba(47,111,237,0.28)";
+  const c2 = dark ? "rgba(110,168,255,0.02)" : "rgba(47,111,237,0.02)";
+  grad.addColorStop(0, c1); grad.addColorStop(1, c2);
+  ctx.fillStyle = grad; ctx.fill();
+
+  // 折线
+  const lines = [
+    { key: "asset", color: C.primary, width: 2.6 },
+    { key: "invested", color: C.gray, width: 2 },
+    { key: "simple", color: C.orange, width: 1.8, dash: [6, 4] },
+  ];
+  lines.forEach((ln) => {
+    ctx.beginPath();
+    data.forEach((d, i) => { const x = X(i), y = Y(d[ln.key]); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+    ctx.strokeStyle = ln.color;
+    ctx.lineWidth = ln.width;
+    ctx.setLineDash(ln.dash || []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  // 收益区域（绿色）
+  ctx.beginPath();
+  data.forEach((d, i) => { const x = X(i), y = Y(d.profit); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+  ctx.lineTo(X(data.length - 1), pad.t + ch); ctx.lineTo(X(0), pad.t + ch); ctx.closePath();
+  ctx.fillStyle = dark ? "rgba(52,211,153,0.10)" : "rgba(10,160,110,0.12)"; ctx.fill();
+  ctx.beginPath();
+  data.forEach((d, i) => { const x = X(i), y = Y(d.profit); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+  ctx.strokeStyle = C.green; ctx.lineWidth = 2; ctx.stroke();
+
+  // 数据点 + 悬停十字线
+  data.forEach((d, i) => {
+    const x = X(i), y = Y(d.asset);
+    ctx.beginPath(); ctx.arc(x, y, i === hoverIdx ? 5.5 : 3, 0, Math.PI * 2);
+    ctx.fillStyle = C.primary; ctx.fill();
+    if (i === hoverIdx) {
+      ctx.lineWidth = 1.5; ctx.strokeStyle = C.primary;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ch); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  });
+}
+
+function renderTable(data) {
+  const tbody = document.querySelector("#table tbody");
+  tbody.innerHTML = "";
+  data.forEach((d, i) => {
+    const tr = document.createElement("tr");
+    if (i === data.length - 1) tr.className = "row-total";
+    tr.innerHTML = `
+      <td>第 ${Math.round(d.year)} 年${i === data.length - 1 ? "（期末）" : ""}</td>
+      <td>${fmtMoney(d.asset)}</td>
+      <td>${fmtMoney(d.invested)}</td>
+      <td style="color:${isDark() ? "#34d399" : "#0aa06e"}">+${fmtMoney(d.profit)}</td>
+      <td>${d.yearProfit >= 0 ? "+" : ""}${fmtMoney(d.yearProfit)}</td>
+      <td>${fmtPct(d.profit / d.invested * 100)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ---------- 图表交互（鼠标 + 触屏） ----------
+function showTooltipAt(clientX, clientY) {
+  if (!state) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const w = canvas.clientWidth;
+  const pad = { l: 64, r: 16, t: 20, b: 36 };
+  const cw = w - pad.l - pad.r;
+  const idx = Math.round((x - pad.l) / cw * (state.data.length - 1));
+  if (idx < 0 || idx >= state.data.length) { hideTooltip(); return; }
+  hoverIdx = idx;
+  renderChart();
+  const d = state.data[idx];
+  const dark = isDark();
+  const link = dark ? "#6ea8ff" : "#7ea6f7";
+  const gain = dark ? "#34d399" : "#0aa06e";
+  tooltip.innerHTML = `
+    <b>第 ${Math.round(d.year)} 年</b><br>
+    总资产：<span style="color:${link}">${fmtMoney(d.asset)}</span><br>
+    累计投入：${fmtMoney(d.invested)}<br>
+    复利收益：<span style="color:${gain}">+${fmtMoney(d.profit)}</span><br>
+    单利对比：${fmtMoney(d.simple)}`;
+  tooltip.style.display = "block";
+  const tw = tooltip.offsetWidth;
+  let tx = x + 14;
+  if (tx + tw > rect.width - 8) tx = x - tw - 14;
+  tooltip.style.left = tx + "px";
+  tooltip.style.top = (clientY - rect.top - 20) + "px";
+}
+function hideTooltip() {
+  hoverIdx = -1;
+  tooltip.style.display = "none";
+  if (state) renderChart();
+}
+canvas.addEventListener("mousemove", (e) => showTooltipAt(e.clientX, e.clientY));
+canvas.addEventListener("mouseleave", hideTooltip);
+canvas.addEventListener("touchstart", (e) => {
+  if (e.touches.length) { e.preventDefault(); showTooltipAt(e.touches[0].clientX, e.touches[0].clientY); }
+}, { passive: false });
+canvas.addEventListener("touchmove", (e) => {
+  if (e.touches.length) { e.preventDefault(); showTooltipAt(e.touches[0].clientX, e.touches[0].clientY); }
+}, { passive: false });
+canvas.addEventListener("touchend", () => setTimeout(hideTooltip, 1200));
+
+// 窗口尺寸变化时重绘
+let resizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (state) renderChart(); }, 150);
+});
+
+update();
+</script>
+</body>
+</html>
